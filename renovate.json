@@ -4,24 +4,83 @@
     "config:recommended",
     ":semanticCommits",
     ":prNotPending",
-    "local>cert-manager/renovate-config"
+    "github>cert-manager/renovate-config"
   ],
   "dependencyDashboard": true,
+  "platformAutomerge": true,
   "schedule": [
     "after 6am and before 9am on monday, wednesday and friday"
   ],
+  "postUpdateOptions": [
+    "gomodTidy"
+  ],
   "packageRules": [
     {
-      "description": "Group updates by application (based on folder name)",
+      "description": "Split minor and patch updates for pre-1.0 (0.x) packages so safe patches can automerge independently",
+      "matchCurrentVersion": "/^v?0\\./",
+      "separateMinorPatch": true
+    },
+    {
+      "description": "Group Kubernetes Go 0.x patch updates so API versions stay aligned",
+      "matchManagers": [
+        "gomod"
+      ],
+      "matchPackageNames": [
+        "k8s.io/**"
+      ],
+      "matchCurrentVersion": "/^v?0\\./",
       "matchUpdateTypes": [
-        "minor",
         "patch"
       ],
-      "groupName": "Updates for {{packageFileDir}}",
+      "groupName": "Kubernetes Go patch updates"
+    },
+    {
+      "description": "Group Kubernetes Go 0.x minor updates so API versions stay aligned",
+      "matchManagers": [
+        "gomod"
+      ],
+      "matchPackageNames": [
+        "k8s.io/**"
+      ],
+      "matchCurrentVersion": "/^v?0\\./",
+      "matchUpdateTypes": [
+        "minor"
+      ],
+      "groupName": "Kubernetes Go minor updates"
+    },
+    {
+      "description": "Automerge minor, patch, and digest updates for stable (>= 1.0.0) packages",
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest"
+      ],
+      "matchCurrentVersion": "!/^v?0\\./",
       "automerge": true
     },
     {
-      "description": "Major updates",
+      "description": "Automerge patch and digest updates for pre-1.0 (0.x) packages (0.x minor updates may break APIs)",
+      "matchUpdateTypes": [
+        "patch",
+        "digest"
+      ],
+      "matchCurrentVersion": "/^v?0\\./",
+      "automerge": true
+    },
+    {
+      "description": "Require manual review for pre-1.0 (0.x) minor updates that may introduce breaking API changes",
+      "matchUpdateTypes": [
+        "minor"
+      ],
+      "matchCurrentVersion": "/^v?0\\./",
+      "automerge": false,
+      "labels": [
+        "minor-update",
+        "requires-testing"
+      ]
+    },
+    {
+      "description": "Require manual review for major updates",
       "matchUpdateTypes": [
         "major"
       ],
